@@ -27,8 +27,8 @@ some optional arguments
 """
 function solver(problem_instance; args...)
 	###### Read problem data and solver settings ########
-	num_vertices, num_sets, sets, dist, membership = read_file(problem_instance)
-	param = parameter_settings(num_vertices, num_sets, sets, problem_instance, args)
+	num_vertices, num_sets, sets, dist, membership, input_tour = read_file(problem_instance)
+	param = parameter_settings(num_vertices, num_sets, sets, input_tour, problem_instance, args)
 	#####################################################
 	init_time = time()
 	count = Dict(:latest_improvement => 1,
@@ -44,8 +44,13 @@ function solver(problem_instance; args...)
 	powers = initialize_powers(param)
 
 	while count[:cold_trial] <= param[:cold_trials]
-		# build tour from scratch on a cold restart
-		best = initial_tour!(lowest, dist, sets, setdist, count[:cold_trial], param)
+		# if provided, the first cold restart should be the input tour
+		if count[:cold_trial] == 1 && input_tour != [-1]
+			best = Tour(input_tour, tour_cost(input_tour, dist))
+		else
+			# otherwise build tour from scratch on a cold restart
+			best = initial_tour!(lowest, dist, sets, setdist, count[:cold_trial], param)
+		end
 		# print_cold_trial(count, param, best)
 		phase = :early
 

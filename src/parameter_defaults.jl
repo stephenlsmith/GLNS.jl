@@ -18,7 +18,7 @@ default -- moderate runtime.  ~ 10-20 seconds for 100 sets
 fast -- very quick, lower quality solution
 slow -- slower, but potentially higher quality solution
 """	
-function parameter_settings(num_vertices, num_sets, sets, problem_instance, args)	
+function parameter_settings(num_vertices, num_sets, sets, input_tour, problem_instance, args)	
 	args = Dict(args)
 	mode = get(args, :mode, "default")	
 	############ default setting #####################
@@ -125,6 +125,9 @@ function parameter_settings(num_vertices, num_sets, sets, problem_instance, args
 	param[:budget_met] = false
 	param[:min_set] = min_set(sets)
 	param[:min_removals] = (param[:max_removals] > 1 ? 2 : 1)
+	if (input_tour != [-1])
+		param[:input_tour] = input_tour
+	end
 	print_params(param)
 	
 	return param
