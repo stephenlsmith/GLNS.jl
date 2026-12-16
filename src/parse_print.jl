@@ -399,10 +399,10 @@ end
 function print_params(param::Dict{Symbol,Any})
 	if param[:print_output] > 0
 		println("\n", "--------- Problem Data ------------")
-		println("Instance Name               : ", param[:problem_instance])
+		println("Instance Name              : ", param[:problem_instance])
 	    println("Number of Vertices         : ", param[:num_vertices])
 	    println("Number of Sets             : ", param[:num_sets])
-        println("Input initial tour         :", param[:input_tour])
+        println("Input Initial Tour         :", param[:input_tour])
 		println("Initial Tour Generation    : ", (param[:init_tour] == "rand" ?
 				"Random" : "Random Insertion"))
 		println("Maximum Removals           : ", param[:max_removals])
