@@ -30,6 +30,9 @@ Note: the line 5 1 8 9 10 11 shows that the second set contains 5 vertices:
 
 TSPLIB Parser defined by:
   http://comopt.ifi.uni-heidelberg.de/software/TSPLIB95/TSPFAQ.html
+
+The TSPLIB format is extended with an optional INIT_TOUR input in the header,
+allowing passing in the first cold start tour to be considered.
 """
 function read_file(filename)
 	  if !isfile(filename)
@@ -53,6 +56,7 @@ function read_file(filename)
     set_data = Int64[]
     num_vertices = -1
     num_sets = -1
+    input_tour = [-1]
 
     # parse
     s = open(filename, "r")
@@ -92,6 +96,8 @@ function read_file(filename)
                 parse_state = "TSPLIB_MATRIX_DATA"
             elseif occursin(r"^\s*NODE_COORD_SECTION\s*:?\s*$", uppercase(line))
                 parse_state = "TSPLIB_COORD_DATA"
+            elseif occursin("INIT_TOUR", uppercase(line))
+                input_tour = [parse(Int, v) for v in split(value, ",")]
             end
 
         # Parse matrix data
@@ -362,9 +368,14 @@ function read_file(filename)
         error("must have more than 1 set")
     end
 
-	  membership = findmember(num_vertices, sets)
+	membership = findmember(num_vertices, sets)
 
-    return num_vertices, num_sets, sets, dist, membership
+    # check validity of input tour
+    if input_tour != [-1] && length(unique(membership[input_tour])) != num_sets
+        error("input tour does not visit each set exactly once")
+    end
+
+    return num_vertices, num_sets, sets, dist, membership, input_tour
 end
 
 
@@ -388,18 +399,21 @@ end
 function print_params(param::Dict{Symbol,Any})
 	if param[:print_output] > 0
 		println("\n", "--------- Problem Data ------------")
-		println("Instance Name      : ", param[:problem_instance])
-	    println("Number of Vertices : ", param[:num_vertices])
-	    println("Number of Sets     : ", param[:num_sets])
-		println("Initial Tour       : ", (param[:init_tour] == "rand" ?
+		println("Instance Name              : ", param[:problem_instance])
+	    println("Number of Vertices         : ", param[:num_vertices])
+	    println("Number of Sets             : ", param[:num_sets])
+        if haskey(param, :input_tour)
+            println("Input Initial Tour         : ", param[:input_tour])
+        end
+		println("Initial Tour Generation    : ", (param[:init_tour] == "rand" ?
 				"Random" : "Random Insertion"))
-		println("Maximum Removals   : ", param[:max_removals])
-		println("Trials             : ", param[:cold_trials])
-		println("Restart Attempts   : ", param[:warm_trials])
-		println("Rate of Adaptation : ", param[:epsilon])
-		println("Prob of Reopt      : ", param[:prob_reopt])
-		println("Maximum Time       : ", param[:max_time])
-		println("Tour Budget        : ", (param[:budget] == typemin(Int64) ?
+		println("Maximum Removals           : ", param[:max_removals])
+		println("Trials                     : ", param[:cold_trials])
+		println("Restart Attempts           : ", param[:warm_trials])
+		println("Rate of Adaptation         : ", param[:epsilon])
+		println("Prob of Reopt              : ", param[:prob_reopt])
+		println("Maximum Time               : ", param[:max_time])
+		println("Tour Budget                : ", (param[:budget] == typemin(Int64) ?
 				"None" : param[:budget]))
 		println("-----------------------------------\n")
 	end

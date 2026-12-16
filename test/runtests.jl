@@ -4,11 +4,12 @@ using GLNS
 
 @testset "Parsing basics" begin
     datafile = joinpath(@__DIR__, "..", "examples", "tiny.gtsp")
-    n, m, sets, dist, membership = GLNS.read_file(datafile)
+    n, m, sets, dist, membership, input_tour = GLNS.read_file(datafile)
     @test n > 0 && m > 1
     @test size(dist) == (n, n)
     @test length(sets) == m
     @test all(!isempty, sets)
+    @test input_tour == [-1]
     # membership covers all vertices exactly once where defined
     seen = zeros(Int, n)
     for (sidx, set) in pairs(sets)
@@ -35,7 +36,7 @@ end
 
 @testset "Set-vertex distances" begin
     datafile = joinpath(@__DIR__, "..", "examples", "tiny.gtsp")
-    n, m, sets, dist, membership = GLNS.read_file(datafile)
+    n, m, sets, dist, membership, _ = GLNS.read_file(datafile)
     dsv = GLNS.set_vertex_dist(dist, m, membership)
     # spot-check a few minima
     @test dsv.set_vert[1,3] == min(dist[1,3], dist[2,3])
@@ -53,7 +54,7 @@ end
 
 @testset "remove_insert invariants" begin
     datafile = joinpath(@__DIR__, "..", "examples", "tiny.gtsp")
-    n, m, sets, dist, membership = GLNS.read_file(datafile)
+    n, m, sets, dist, membership, _ = GLNS.read_file(datafile)
     setdist = GLNS.set_vertex_dist(dist, m, membership)
     # minimal params for remove/insert
     param = Dict{Symbol,Any}(
@@ -82,7 +83,7 @@ end
 
 @testset "Reoptimization non-increasing" begin
     datafile = joinpath(@__DIR__, "..", "examples", "tiny.gtsp")
-    n, m, sets, dist, membership = GLNS.read_file(datafile)
+    n, m, sets, dist, membership, _ = GLNS.read_file(datafile)
     setdist = GLNS.set_vertex_dist(dist, m, membership)
     t = [sets[i][1] for i in 1:m]
     current = GLNS.Tour(copy(t), GLNS.tour_cost(t, dist))
@@ -104,7 +105,7 @@ end
 
 @testset "Integration (39rat195.gtsp)" begin
     datafile = joinpath(@__DIR__, "..", "examples", "39rat195.gtsp")
-    n, m, sets, dist, membership = GLNS.read_file(datafile)
+    n, m, sets, dist, membership, _ = GLNS.read_file(datafile)
     @test n > 0 && m > 1
     @test size(dist) == (n, n)
     @test length(sets) == m
@@ -121,3 +122,19 @@ end
     end
 end
 
+@testset "Input initial tour" begin
+    datafile = joinpath(@__DIR__, "..", "examples", "tiny_input_tour.gtsp")
+    n, m, sets, dist, membership, input_tour = GLNS.read_file(datafile)
+    @test length(input_tour) == m
+
+    tmp = joinpath(@__DIR__, "tiny_input_tour.txt")
+    try
+        GLNS.solver(datafile; output=tmp, verbose=0, trials=1, restarts=-1)
+        @test isfile(tmp)
+        contents = read(tmp, String)
+        @test occursin("Tour", contents)
+        @test occursin("[1, 4, 5]", contents)
+    finally
+        isfile(tmp) && rm(tmp; force=true)
+    end
+end
